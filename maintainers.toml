@@ -124,10 +124,6 @@ pattern = "/tests/usgs/"
 owners = ["eric"]
 
 [[codeowners.rule]]
-pattern = "/tests/cli/test_usgs_*.py"
-owners = ["eric"]
-
-[[codeowners.rule]]
 pattern = "/cwmscli/nws"
 owners = ["charles", "eric", "mitch"]
 
