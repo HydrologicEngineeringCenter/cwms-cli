@@ -30,6 +30,8 @@ Task Guides
   source CDA catalog or location group into a target CDA or CSV file
 - :doc:`DSS transfers <cli/dss>` to move time-series data between HEC-DSS and
   CWMS through CDA
+- :doc:`USGS workflows <cli/usgs>` to retrieve USGS data and migrate legacy
+  USGS time-series aliases
 - :doc:`NWS PI-XML loader <cli/nws_pixml>` to load NWS/RFC Delft-FEWS
   PI-XML forecast products into CDA
 - :doc:`Update command <cli/update>` to update the installed package with pip
@@ -70,6 +72,7 @@ Contents
    cli/users
    cli/load_location_ids_all
    cli/dss
+   cli/usgs
    cli/nws_pixml
    cli/update
    cli/version

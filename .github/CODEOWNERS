@@ -22,7 +22,6 @@
 /tests/test_preview_docs.py charles.r.graham@usace.army.mil eric.v.novotny@usace.army.mil  # Local docs preview helper tests
 /cwmscli/usgs/ eric.v.novotny@usace.army.mil
 /tests/usgs/ eric.v.novotny@usace.army.mil
-/tests/cli/test_usgs_*.py eric.v.novotny@usace.army.mil
 /cwmscli/nws charles.r.graham@usace.army.mil eric.v.novotny@usace.army.mil mitchell.s.weier@usace.army.mil
 /docs/cli/nws_pixml*.rst charles.r.graham@usace.army.mil eric.v.novotny@usace.army.mil mitchell.s.weier@usace.army.mil
 /tests/nws/ charles.r.graham@usace.army.mil eric.v.novotny@usace.army.mil mitchell.s.weier@usace.army.mil
