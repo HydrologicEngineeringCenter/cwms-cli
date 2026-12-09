@@ -32,6 +32,8 @@ Task Guides
   CWMS through CDA
 - :doc:`USGS workflows <cli/usgs>` to retrieve USGS data and migrate legacy
   USGS time-series aliases
+- :doc:`NWS PI-XML loader <cli/nws_pixml>` to load NWS/RFC Delft-FEWS
+  PI-XML forecast products into CDA
 - :doc:`Update command <cli/update>` to update the installed package with pip
 - :doc:`Version argument <cli/version>` to print the installed version and see
   upgrade guidance
@@ -71,6 +73,7 @@ Contents
    cli/load_location_ids_all
    cli/dss
    cli/usgs
+   cli/nws_pixml
    cli/update
    cli/version
 
