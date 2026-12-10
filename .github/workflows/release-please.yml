@@ -49,19 +49,15 @@ jobs:
       - name: Set Up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.x"
+          python-version: "3.14"
 
       - name: Install Poetry
         uses: abatilo/actions-poetry@v4
 
-      - name: Cache Virtual Environment
-        uses: actions/cache@v6
-        with:
-          path: ./.venv
-          key: venv-${{ hashFiles('poetry.lock') }}
-
-      - name: Install Dependencies
-        run: poetry install
+      - name: Confirm build environment
+        run: |
+          python --version
+          poetry --version
 
       - name: Build Distribution
         run: poetry build
