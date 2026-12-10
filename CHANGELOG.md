@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/HydrologicEngineeringCenter/cwms-cli/compare/v1.0.0...v1.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* Update Python version and modify workflow steps ([#288](https://github.com/HydrologicEngineeringCenter/cwms-cli/issues/288)) ([82a48b2](https://github.com/HydrologicEngineeringCenter/cwms-cli/commit/82a48b2ae7cd21c536176f4b27230f77fb6501db))
+
 ## [1.0.0](https://github.com/HydrologicEngineeringCenter/cwms-cli/compare/v0.9.1...v1.0.0) (2026-12-09)
 
 
