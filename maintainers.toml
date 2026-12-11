@@ -19,6 +19,7 @@ default = ["charles", "eric"]
 [cli.commands]
 "cwms-cli csv2cwms" = ["charles"]
 "cwms-cli blob" = ["charles"]
+"cwms-cli ldm" = ["charles", "eric"]
 "cwms-cli update" = ["charles"]
 "cwms-cli load" = ["charles", "eric"]
 "cwms-cli nws pixml" = ["charles", "eric", "mitch"]
@@ -29,6 +30,7 @@ default = ["charles", "eric"]
 [docs.pages]
 "cli" = "cwms-cli"
 "blob" = "cwms-cli blob"
+"ldm" = "cwms-cli ldm"
 "csv2cwms" = "cwms-cli csv2cwms"
 "update" = "cwms-cli update"
 "load_location_ids_all" = "cwms-cli load"
@@ -81,6 +83,18 @@ owners = ["charles"]
 [[codeowners.rule]]
 pattern = "/docs/cli/blob.rst"
 owners = ["charles"]
+
+[[codeowners.rule]]
+pattern = "/cwmscli/commands/ldm.py"
+owners = ["charles", "eric"]
+
+[[codeowners.rule]]
+pattern = "/docs/cli/ldm.rst"
+owners = ["charles", "eric"]
+
+[[codeowners.rule]]
+pattern = "/tests/commands/test_ldm.py"
+owners = ["charles", "eric"]
 
 [[codeowners.rule]]
 pattern = "/cwmscli/utils/update.py"

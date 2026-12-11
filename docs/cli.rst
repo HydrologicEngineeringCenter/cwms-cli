@@ -9,6 +9,7 @@ See also
 - :doc:`Shell Completion <cli/shell_completion>`
 - :doc:`blob <cli/blob>`
 - :doc:`clob <cli/clob>`
+- :doc:`LDM commands <cli/ldm>`
 - :doc:`csv2cwms <cli/csv2cwms>`
 - :doc:`nws pixml <cli/nws_pixml>`
 - :doc:`CDA Regex Guide <cli/cda_regex>`
