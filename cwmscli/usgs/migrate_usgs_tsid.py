@@ -1505,7 +1505,7 @@ def get_cwms_comparison_values(
         cwms_df["date-time"],
         utc=True,
         errors="coerce",
-    )
+    ).astype("datetime64[ns, UTC]")
 
     cwms_df["cwms_value"] = pd.to_numeric(
         cwms_df["value"],
@@ -1602,7 +1602,7 @@ def get_usgs_comparison_values(
         usgs_df["time"],
         utc=True,
         errors="coerce",
-    )
+    ).astype("datetime64[ns, UTC]")
 
     usgs_df["usgs_raw_value"] = pd.to_numeric(
         usgs_df["value"],
@@ -1715,7 +1715,7 @@ def get_legacy_usgs_method_values(
         old_df["old_usgs_time"],
         utc=True,
         errors="coerce",
-    )
+    ).astype("datetime64[ns, UTC]")
 
     old_df["old_usgs_value"] = pd.to_numeric(
         old_df["old_usgs_value"],
@@ -1836,7 +1836,7 @@ def get_usgs_unaliased_comparison_values(
         values_df["time"],
         utc=True,
         errors="coerce",
-    )
+    ).astype("datetime64[ns, UTC]")
 
     values_df["usgs_raw_value"] = pd.to_numeric(
         values_df["value"],
