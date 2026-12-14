@@ -373,3 +373,70 @@ def test_build_crosswalk_matches_legacy_description_to_new_timeseries_id():
     assert crosswalk.iloc[0]["time_series_id"] == ("f38a57ccac5a426e8388b8507fa9bbce")
 
     assert crosswalk.iloc[0]["new_time_series_id_count"] == 1
+
+
+def test_compare_usgs_candidate_normalizes_datetime_units(monkeypatch):
+    """Different timestamp resolutions must not prevent value comparison."""
+
+    timestamp = "2025-01-01T00:00:00Z"
+    cwms_source_df = pd.DataFrame(
+        {
+            "date-time": pd.Series(pd.to_datetime([timestamp], utc=True)).astype(
+                "datetime64[ms, UTC]"
+            ),
+            "value": [100.0],
+        }
+    )
+    usgs_source_df = pd.DataFrame(
+        {
+            "time": pd.Series(pd.to_datetime([timestamp], utc=True)).astype(
+                "datetime64[us, UTC]"
+            ),
+            "value": [100.0],
+            "unit_of_measure": ["cfs"],
+            "approval_status": ["approved"],
+            "qualifier": [None],
+        }
+    )
+
+    monkeypatch.setattr(
+        migration.cwms,
+        "get_timeseries",
+        lambda **kwargs: SimpleNamespace(
+            df=cwms_source_df,
+            json={"units": "cfs"},
+        ),
+    )
+    monkeypatch.setattr(
+        migration.waterdata,
+        "get_continuous",
+        lambda **kwargs: (usgs_source_df, None),
+    )
+
+    cwms_df, cwms_unit = migration.get_cwms_comparison_values(
+        cwms_tsid="test-cwms-series",
+        office_id="LRL",
+        begin=pd.Timestamp(timestamp).to_pydatetime(),
+        end=pd.Timestamp(timestamp).to_pydatetime(),
+    )
+    usgs_df, usgs_unit = migration.get_usgs_comparison_values(
+        usgs_time_series_id="test-series",
+        begin=pd.Timestamp(timestamp).to_pydatetime(),
+        end=pd.Timestamp(timestamp).to_pydatetime(),
+    )
+
+    comparison, detail_df = migration.compare_usgs_candidate_to_cwms(
+        cwms_df=cwms_df,
+        cwms_unit=cwms_unit,
+        usgs_time_series_id="test-series",
+        begin=pd.Timestamp(timestamp).to_pydatetime(),
+        end=pd.Timestamp(timestamp).to_pydatetime(),
+        value_tolerance=0.01,
+        min_records=1,
+        min_agreement_percent=100.0,
+    )
+
+    assert comparison["comparison_status"] == "values_agree"
+    assert usgs_unit == "cfs"
+    assert comparison["matched_record_count"] == 1
+    assert len(detail_df) == 1
