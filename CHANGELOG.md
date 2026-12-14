@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/HydrologicEngineeringCenter/cwms-cli/compare/v1.0.1...v1.0.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* datetime precision error ([#290](https://github.com/HydrologicEngineeringCenter/cwms-cli/issues/290)) ([c5e525a](https://github.com/HydrologicEngineeringCenter/cwms-cli/commit/c5e525a5d26ec3a2bb657d5afb2e8a9a066b47e8))
+
 ## [1.0.1](https://github.com/HydrologicEngineeringCenter/cwms-cli/compare/v1.0.0...v1.0.1) (2026-12-10)
 
 
