@@ -1,11 +1,10 @@
 import numpy as np
 import pandas as pd
 import pytest
+import requests
+from cwms.api import ApiError
 
-from cwmscli.usgs.getusgs_cda import (
-    CWMS_writeData,
-    resample_to_tsid_interval,
-)
+from cwmscli.usgs.getusgs_cda import CWMS_writeData, resample_to_tsid_interval
 
 
 def _build_new_api_usgs_ts(
@@ -678,3 +677,130 @@ def test_duplicate_timestamps_keep_first_value():
         9,
         10,
     ]
+
+
+def test_resample_keeps_only_the_most_common_interval_offset(caplog):
+    """Stray readings between regular ones give CWMS more than one offset."""
+    regular = pd.date_range("2026-12-21T00:05:00Z", periods=12, freq="15min")
+    stray = pd.to_datetime(["2026-12-21T00:12:00Z", "2026-12-21T01:03:00Z"])
+    values = pd.DataFrame(
+        {
+            "date-time": regular.append(stray),
+            "value": [float(n) for n in range(12)] + [99.0, 99.0],
+        }
+    )
+
+    with caplog.at_level("WARNING"):
+        result = resample_to_tsid_interval(values, "LOC.Stage.Inst.15Minutes.0.Raw")
+
+    assert result["date-time"].tolist() == regular.tolist()
+    assert result["value"].tolist() == [float(n) for n in range(12)]
+    assert "Skipping 2 of 14 reading(s)" in caplog.text
+
+
+def test_resample_keeps_gaps_with_the_same_interval_offset():
+    times = pd.to_datetime(
+        [
+            "2026-12-21T00:05:00Z",
+            "2026-12-21T00:20:00Z",
+            "2026-12-21T00:35:00Z",
+            "2026-12-21T02:05:00Z",
+        ]
+    )
+    values = pd.DataFrame({"date-time": times, "value": [1.0, 2.0, 3.0, 4.0]})
+
+    result = resample_to_tsid_interval(values, "LOC.Stage.Inst.15Minutes.0.Raw")
+
+    assert result["date-time"].tolist() == times.tolist()
+
+
+def _cda_error(status_code: int) -> ApiError:
+    response = requests.Response()
+    response.status_code = status_code
+    response.url = "https://example.test/cwms-data/timeseries"
+    response._content = b'{"message": "Database Error"}'
+    return ApiError(response)
+
+
+def _write_two_series(monkeypatch, errors):
+    """Write LOC1 and LOC2, raising the error given for a TSID, if any."""
+    times = pd.date_range("2026-12-21T00:00:00Z", periods=3, freq="15min")
+    stations = {"LOC1": "00000001", "LOC2": "00000002"}
+    ts_ids = {loc: f"{loc}.Flow.Inst.15Minutes.0.Raw" for loc in stations}
+    attempted = []
+
+    def fake_store_timeseries(data, **kwargs):
+        attempted.append(data["name"])
+        if data["name"] in errors:
+            raise errors[data["name"]]
+
+    import cwmscli.usgs.getusgs_cda as module
+
+    monkeypatch.setattr(
+        module.cwms,
+        "timeseries_df_to_json",
+        lambda data, ts_id, units, office_id: {"name": ts_id.split(".")[0]},
+    )
+    monkeypatch.setattr(module.cwms, "store_timeseries", fake_store_timeseries)
+
+    try:
+        CWMS_writeData(
+            usgs_ts=pd.concat(
+                [
+                    _build_new_api_usgs_ts(ts_ids[loc], station)
+                    for loc, station in stations.items()
+                ],
+                ignore_index=True,
+            ),
+            usgs_data=pd.concat(
+                [
+                    _build_new_api_usgs_data(
+                        station, "00060", times, [1.0, 2.0, 3.0], time_series_id=loc
+                    )
+                    for loc, station in stations.items()
+                ],
+                ignore_index=True,
+            ),
+            days_back=1,
+        )
+    except ApiError as error:
+        return attempted, error
+    return attempted, None
+
+
+def test_cwms_write_data_continues_after_a_server_error(monkeypatch, caplog):
+    attempted, raised = _write_two_series(monkeypatch, {"LOC1": _cda_error(500)})
+
+    assert attempted == ["LOC1", "LOC2"]
+    assert raised is None
+    assert "Could not store USGS values for CWMS TSID LOC1.Flow" in caplog.text
+
+
+def test_cwms_write_data_continues_after_a_chunk_server_error(monkeypatch):
+    """A multithreaded store wraps the CDA error in another exception."""
+    batch_error = RuntimeError("1 of 2 chunk(s) failed to store")
+    batch_error.__cause__ = _cda_error(500)
+
+    attempted, raised = _write_two_series(monkeypatch, {"LOC1": batch_error})
+
+    assert attempted == ["LOC1", "LOC2"]
+    assert raised is None
+
+
+def test_cwms_write_data_fails_if_server_errors_stop_every_store(monkeypatch):
+    errors = {"LOC1": _cda_error(500), "LOC2": _cda_error(500)}
+
+    attempted, raised = _write_two_series(monkeypatch, errors)
+
+    assert attempted == ["LOC1", "LOC2"]
+    assert raised is errors["LOC2"]
+
+
+@pytest.mark.parametrize("status_code", [401, 403, 503])
+def test_cwms_write_data_stops_when_the_service_is_not_usable(monkeypatch, status_code):
+    error = _cda_error(status_code)
+
+    attempted, raised = _write_two_series(monkeypatch, {"LOC1": error})
+
+    assert attempted == ["LOC1"]
+    assert raised is error
