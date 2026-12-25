@@ -21,7 +21,9 @@ The following top-level keys act as global defaults for all file entries under
 Global interval in seconds.
 
 - When ``round_to_nearest`` is disabled, this controls the spacing used when
-  generating output points.
+  generating output points. Set ``interval`` to ``0`` for irregular time series;
+  points are then generated at each timestamp present in the CSV without
+  inserting blank points between them.
 - When ``round_to_nearest`` is enabled, this takes precedence as the rounding
   interval.
 - If not set and rounding is disabled, the command attempts to determine the

@@ -209,6 +209,11 @@ def load_timeseries(file_data, file_key, config, logger):
                 )
 
             ts_data = rounded_data
+        elif ts_interval == 0:
+            ts_interval = None
+            logger.info(
+                f"Interval is 0 for {c(name, 'blue')}; building points at each CSV timestamp."
+            )
         elif not ts_interval:
             ts_interval = determine_interval(data, 10)
             logger.warning(
@@ -218,8 +223,11 @@ def load_timeseries(file_data, file_key, config, logger):
         values = []
         ts_start_epoch = min(ts_data.keys())
         ts_end_epoch = max(ts_data.keys())
-        epoch = ts_start_epoch
-        while epoch <= ts_end_epoch:
+        if ts_interval is None:
+            epochs = sorted(ts_data.keys())
+        else:
+            epochs = range(ts_start_epoch, ts_end_epoch + 1, ts_interval)
+        for epoch in epochs:
             rows = ts_data.get(epoch)
             if rows:
                 value, quality = select_value(
@@ -240,7 +248,6 @@ def load_timeseries(file_data, file_key, config, logger):
                 f"[{name}] {datetime.fromtimestamp(epoch)} -> {value} (quality: {quality})"
             )
             values.append([epoch * 1000, value, quality])
-            epoch += ts_interval
 
         ts_obj = {"name": name, "units": units, "values": values}
         valid = sum(1 for _, v, _ in values if v is not None)

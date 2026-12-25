@@ -133,6 +133,77 @@ def test_load_timeseries_uses_raw_timestamps_when_rounding_disabled(monkeypatch)
     ]
 
 
+def test_load_timeseries_uses_raw_timestamps_for_zero_interval(monkeypatch):
+    monkeypatch.setenv("CDA_API_KEY", "test-key")
+    monkeypatch.setenv("CDA_OFFICE", "SWT")
+    monkeypatch.setenv("CDA_HOST", "https://example.test")
+
+    csv2_main = importlib.import_module("cwmscli.commands.csv2cwms.__main__")
+    tz = csv2_main.safe_zoneinfo("UTC")
+    rows = [
+        (datetime(2026, 8, 31, 15, 40, tzinfo=tz), "24.67"),
+        (datetime(2026, 9, 1, 13, 36, tzinfo=tz), "24.57"),
+        (datetime(2026, 9, 1, 13, 50, tzinfo=tz), "24.67"),
+        (datetime(2026, 9, 1, 16, 47, tzinfo=tz), "24.87"),
+    ]
+    file_data = {
+        "header": ["TIMESTAMP", "VALUE"],
+        "data": {
+            int(ts.timestamp()): [ts.strftime("%m/%d/%Y %H:%M"), value]
+            for ts, value in rows
+        },
+        "source_timezone": tz,
+    }
+    config = {
+        "interval": 0,
+        "input_files": {
+            "C43-S470": {
+                "timeseries": {
+                    "C43-S470.Elev-Tail.Inst.0.0.SFWMD-DWR": {
+                        "columns": "VALUE",
+                        "units": "ft",
+                        "precision": 2,
+                    }
+                }
+            }
+        },
+    }
+
+    result = csv2_main.load_timeseries(file_data, "C43-S470", config)
+
+    assert result[0]["values"] == [
+        [int(ts.timestamp()) * 1000, float(value), 3] for ts, value in rows
+    ]
+
+
+def test_config_check_accepts_explicit_zero_interval(monkeypatch):
+    monkeypatch.setenv("CDA_API_KEY", "test-key")
+    monkeypatch.setenv("CDA_OFFICE", "SWT")
+    monkeypatch.setenv("CDA_HOST", "https://example.test")
+
+    csv2_main = importlib.import_module("cwmscli.commands.csv2cwms.__main__")
+    config = {
+        "interval": 0,
+        "input_files": {
+            "BROK": {
+                "timeseries": {
+                    "BROK.Elev.Inst.15Minutes.0.Rev-SCADA-cda": {
+                        "columns": "Headwater",
+                    }
+                }
+            }
+        },
+    }
+    messages = []
+    monkeypatch.setattr(
+        csv2_main.logger, "warning", lambda msg, *a, **k: messages.append(str(msg))
+    )
+
+    csv2_main.config_check(config)
+
+    assert not any("interval" in msg for msg in messages)
+
+
 def test_load_timeseries_preserves_raw_value_when_precision_omitted(monkeypatch):
     monkeypatch.setenv("CDA_API_KEY", "test-key")
     monkeypatch.setenv("CDA_OFFICE", "SWT")
