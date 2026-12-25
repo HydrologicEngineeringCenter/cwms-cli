@@ -71,7 +71,7 @@ def resolve_use_if_multiple(config, file_config):
 def config_check(config, logger):
     """Checks a configuration file for required keys."""
     resolve_use_if_multiple(config, {})
-    if not config.get("interval"):
+    if config.get("interval") is None:
         logger.warning(
             "Configuration file does not contain an 'interval' key (and value in seconds), this is recommended per CSV file to avoid ambiguity."
         )
