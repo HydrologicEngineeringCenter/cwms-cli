@@ -634,6 +634,53 @@ def test_cwms_write_ratings_migrates_extension_from_previous_rating(
     assert update_kwargs["data"]["simple-rating"]["active"] is True
 
 
+def test_cwms_write_ratings_stores_rating_when_previous_is_not_a_simple_rating(
+    monkeypatch,
+    caplog,
+    exsa_rating,
+):
+    rating_id = "BVUK.Stage;Flow.Linear.Step"
+    rating_payload = {
+        "rating-spec": {"auto-migrate-extension": True},
+        "simple-rating": {"rating-points": {"point": [{"ind": 1.0, "dep": 2.0}]}},
+    }
+    build_rating = Mock(return_value=rating_payload)
+    update_ratings = Mock()
+
+    monkeypatch.setattr(
+        ratings,
+        "get_current_usgs_rating",
+        lambda **_kwargs: exsa_rating,
+    )
+    monkeypatch.setattr(
+        ratings.cwms,
+        "get_ratings",
+        lambda **_kwargs: Mock(json={"rating-spec": {"auto-migrate-extension": True}}),
+    )
+    monkeypatch.setattr(ratings.cwms, "rating_simple_df_to_json", build_rating)
+    monkeypatch.setattr(ratings.cwms, "update_ratings", update_ratings)
+
+    ratings.cwms_write_ratings(
+        pd.DataFrame(
+            [
+                {
+                    "rating-id": rating_id,
+                    "office-id": "NWDM",
+                    "USGS_St_Num": "06888350",
+                    "rating-type": "EXSA",
+                    "auto-activate": True,
+                    "auto-migrate-extension": True,
+                    "cwms_max_effective_date": pd.Timestamp("2026-10-05T00:00:00Z"),
+                }
+            ]
+        )
+    )
+
+    build_rating.assert_called_once()
+    update_ratings.assert_called_once_with(data=rating_payload, rating_id=rating_id)
+    assert f"No simple rating found for {rating_id}" in caplog.text
+
+
 def test_migrate_extension_fetches_previous_rating_and_preserves_extension_points(
     monkeypatch,
 ):
