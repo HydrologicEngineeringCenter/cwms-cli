@@ -11,7 +11,10 @@ from dataretrieval import configure, waterdata
 from dataretrieval.configuration import Configuration
 
 from cwmscli.utils import colors, init_cwms_session
-from cwmscli.utils.friendly_errors import is_fatal_service_error
+from cwmscli.utils.friendly_errors import (
+    is_fatal_service_error,
+    is_internal_server_error,
+)
 
 
 def _log_error_and_exit(
@@ -667,6 +670,7 @@ def CWMS_writeData(
     not_in_api = []
     storage_errors = []
     multiple_series = []
+    server_error = None
 
     total_recs = len(usgs_ts.index)
     saved = 0
@@ -870,7 +874,9 @@ def CWMS_writeData(
             saved += 1
 
         except Exception as error:
-            if is_fatal_service_error(error):
+            if is_internal_server_error(error):
+                server_error = error
+            elif is_fatal_service_error(error):
                 raise
 
             storage_errors.append(
@@ -914,6 +920,11 @@ def CWMS_writeData(
         storage_errors,
     )
 
+    # One refused time series should not stop the others, but report a failure
+    # when the server errors left nothing stored.
+    if server_error is not None and saved == 0:
+        raise server_error
+
 
 def resample_to_tsid_interval(values: pd.DataFrame, ts_id: str) -> pd.DataFrame:
     """Resample the incoming values DataFrame to the interval encoded in ``ts_id``.
@@ -923,6 +934,9 @@ def resample_to_tsid_interval(values: pd.DataFrame, ts_id: str) -> pd.DataFrame:
     an irregular interval (contains '~' or '0') the original DataFrame is
     returned unchanged. Otherwise the function infers the incoming data
     frequency and resamples only when it differs from the TSID interval.
+
+    CWMS refuses a regular time series with more than one interval offset, so
+    readings that are not at the most common offset are skipped.
     """
     if values is None or values.empty:
         return values
@@ -988,5 +1002,20 @@ def resample_to_tsid_interval(values: pd.DataFrame, ts_id: str) -> pd.DataFrame:
         )
         df_resampled = df.resample(target_str).first()
         return df_resampled.reset_index()
+
+    if target_delta is not None:
+        offsets = (df.index - df.index[0]) % target_delta
+        has_common_offset = offsets == offsets.to_series().mode().iloc[0]
+        if not has_common_offset.all():
+            logging.warning(
+                "Skipping %s of %s reading(s) for %s that are not at its regular "
+                "%s interval: %s",
+                (~has_common_offset).sum(),
+                len(df),
+                ts_id,
+                target_str,
+                [time.isoformat() for time in df.index[~has_common_offset]],
+            )
+            df = df[has_common_offset]
 
     return df.reset_index()

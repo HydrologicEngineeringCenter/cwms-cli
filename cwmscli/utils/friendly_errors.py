@@ -310,6 +310,21 @@ def is_fatal_service_error(exc: BaseException) -> bool:
     return False
 
 
+def is_internal_server_error(exc: BaseException) -> bool:
+    """Return whether the service answered with HTTP 500.
+
+    CDA uses this status when the database refuses one record, so a batch write can
+    carry on with the next one. Other 5xx statuses mean the service is unavailable.
+    """
+
+    for candidate in _walk_exception_chain(exc):
+        response = getattr(candidate, "response", None)
+        if response is not None:
+            return getattr(response, "status_code", None) == 500
+
+    return False
+
+
 def to_user_facing_error(exc: BaseException) -> Optional[UserFacingError]:
     for candidate in _walk_exception_chain(exc):
         response = getattr(candidate, "response", None)

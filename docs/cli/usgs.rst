@@ -127,6 +127,11 @@ existing version, such as ``Rev-USGS`` instead of ``Raw-USGS``. The command
 checks that the requested version exists and skips source series without a
 matching destination.
 
+CWMS refuses a regular time series whose readings do not share one interval
+offset. Readings at odd times between the regular ones are skipped and listed in
+a warning. If CWMS still cannot store a time series, the command logs the error
+and continues with the next one.
+
 Finding a USGS ``time_series_id``
 ---------------------------------
 
