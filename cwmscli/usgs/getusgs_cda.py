@@ -318,6 +318,10 @@ def get_CMWS_TS_Loc_Data(office):
         )
     if "attribute" not in Locdf.columns:
         Locdf["attribute"] = np.nan
+    # Strip whitespace from the station numbers and treat blank ones as missing.
+    Locdf["alias-id"] = (
+        Locdf["alias-id"].astype("string").str.strip().replace("", pd.NA)
+    )
     # Grab all of the locations that have a USGS station number assigned to them
     USGS_alias = Locdf[Locdf["alias-id"].notnull()]
     if USGS_alias.empty:

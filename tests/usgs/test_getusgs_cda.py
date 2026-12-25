@@ -336,6 +336,60 @@ class TestGetCMWSTSLocData:
         assert "USGS_Method_TS" not in result.columns
         assert pd.isna(result.iloc[0]["USGS_Time_Series_ID"])
 
+    def test_strips_whitespace_from_station_number(self, monkeypatch):
+        ts_response = Mock()
+        ts_response.df = pd.DataFrame(
+            {
+                "office-id": ["MVP"] * 4,
+                "timeseries-id": [
+                    "LOC1.Flow.Inst.~15Minutes.0.Raw-USGS",
+                    "LOC2.Stage.Inst.~15Minutes.0.Raw-USGS",
+                    "LOC3.Stage.Inst.~15Minutes.0.Raw-USGS",
+                    "LOC4-Gate.Stage.Inst.~15Minutes.0.Raw-USGS",
+                ],
+                "alias-id": [pd.NA] * 4,
+                "attribute": [0] * 4,
+            }
+        )
+
+        loc_response = Mock()
+        loc_response.df = pd.DataFrame(
+            {
+                "location-id": ["LOC1", "LOC2", "LOC3", "LOC4", "LOC4-Gate"],
+                "office-id": ["MVP"] * 5,
+                # LOC3 is blank, so it has no station. LOC4-Gate is blank too and
+                # falls back to the station of its base location.
+                "alias-id": [
+                    "08330830       ",
+                    " 4213160 ",
+                    "   ",
+                    "09357000       ",
+                    "   ",
+                ],
+                "attribute": [0] * 5,
+            }
+        )
+
+        monkeypatch.setattr(
+            getusgs_cda_module.cwms,
+            "get_timeseries_group",
+            lambda **kwargs: ts_response,
+        )
+
+        monkeypatch.setattr(
+            getusgs_cda_module.cwms,
+            "get_location_group",
+            lambda **kwargs: loc_response,
+        )
+
+        result = getusgs_cda_module.get_CMWS_TS_Loc_Data("MVP")
+
+        assert dict(zip(result["timeseries-id"], result["USGS_St_Num"])) == {
+            "LOC1.Flow.Inst.~15Minutes.0.Raw-USGS": "08330830",
+            "LOC2.Stage.Inst.~15Minutes.0.Raw-USGS": "04213160",
+            "LOC4-Gate.Stage.Inst.~15Minutes.0.Raw-USGS": "09357000",
+        }
+
     def test_filters_timeseries_by_office(self, monkeypatch):
         ts_response = Mock()
         ts_response.df = pd.DataFrame(
