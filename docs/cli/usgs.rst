@@ -310,7 +310,9 @@ HEC USGS ratings guide.
 
 When **Auto Migrate** is enabled, extensions on the existing rating
 are migrated to the newly stored rating. This option applies when a rating
-already exists. Image from the HEC USGS ratings guide.
+already exists. If CWMS returns no simple rating for the latest effective date,
+the new rating is stored without an extension and a warning is logged. Image
+from the HEC USGS ratings guide.
 
 .. figure:: ../_static/usgs-ratings/rating-extension-example.png
    :alt: Example of a CWMS rating extension

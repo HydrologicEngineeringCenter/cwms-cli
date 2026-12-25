@@ -599,8 +599,12 @@ def migrate_extension(
     usgs_effective_date: pd.Timestamp,
     active: bool,
     description: str,
-) -> dict[str, Any]:
-    """Fetch and update a prior rating while retaining its extension data."""
+) -> dict[str, Any] | None:
+    """
+    Fetch and update a prior rating while retaining its extension data.
+
+    Returns None if CWMS has no simple rating at the prior effective date.
+    """
     current_rating = cwms.get_ratings(
         rating_id=rating_id,
         office_id=office_id,
@@ -610,7 +614,15 @@ def migrate_extension(
         single_rating_df=True,
     )
     rating_json = current_rating.json
-    simple_rating = rating_json["simple-rating"]
+    simple_rating = rating_json.get("simple-rating")
+    if not simple_rating:
+        logging.warning(
+            "No simple rating found for %s with effective date %s. "
+            "The USGS rating will be stored without a migrated extension.",
+            rating_id,
+            cwms_effective_date,
+        )
+        return None
     points_json = loads(cwms_rating.to_json(orient="records"))
     simple_rating["rating-points"] = {"point": points_json}
     simple_rating["effective-date"] = usgs_effective_date.isoformat()
@@ -737,6 +749,7 @@ def cwms_write_ratings(
                 rating_type=rating_type,
                 source_url=source_url,
             )
+            rating_json = None
             if bool(row["auto-migrate-extension"]) and not is_new_cwms_spec:
                 rating_json = migrate_extension(
                     rating_id=rating_id,
@@ -747,8 +760,7 @@ def cwms_write_ratings(
                     active=bool(row["auto-activate"]),
                     description=rating_description,
                 )
-            else:
-
+            if rating_json is None:
                 rating_json = cwms.rating_simple_df_to_json(
                     data=cwms_rating,
                     rating_id=rating_id,
